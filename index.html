@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniCalc: Ultra Pro v3</title>
+    <style>
+        :root {
+            --bg: #000; --card: #1c1c1e; --primary: #0a84ff;
+            --health: #30d158; --dev: #bf5af2; --accent: #ff9f0a; --text: #fff;
+            --time: #ff375f;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+        
+        .app-container { max-width: 500px; margin: 0 auto; width: 100%; height: 100%; position: relative; display: flex; flex-direction: column; }
+        .header { padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; background: #000; z-index: 10; }
+        .config-btn { background: #2c2c2e; border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; }
+
+        /* TELAS ISOLADAS */
+        .tab-content { display: none; padding: 10px; flex: 1; width: 100%; height: calc(100% - 70px); position: absolute; top: 70px; left: 0; overflow-y: auto; background: var(--bg); }
+        .tab-content.active { display: flex; flex-direction: column; }
+
+        /* DISPLAYS */
+        .screen { padding: 10px 20px; text-align: right; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .main-display { font-size: 3rem; font-weight: 300; white-space: nowrap; overflow-x: auto; }
+        .sub-display { color: #8e8e93; font-size: 0.9rem; min-height: 1.2rem; }
+
+        /* GRADES */
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 10px; }
+        .grid-sci { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px; }
+        
+        button { border: none; cursor: pointer; color: white; transition: 0.1s; display: flex; align-items: center; justify-content: center; }
+        button:active { filter: brightness(1.5); }
+        
+        /* Botões Básica */
+        #view-basic button { aspect-ratio: 1; border-radius: 50%; font-size: 1.4rem; }
+        #view-basic .btn-zero { grid-column: span 2; aspect-ratio: auto; border-radius: 50px; }
+
+        /* Botões Científica */
+        .grid-sci button { aspect-ratio: 1; border-radius: 12px; font-size: 0.9rem; min-height: 50px; }
+        .grid-sci .btn-num { background: #3a3a3c; font-size: 1.2rem; }
+        .grid-sci .btn-sci-op { background: #2c2c2e; color: var(--primary); }
+        .grid-sci .btn-op { background: var(--accent); }
+        .grid-sci .btn-zero-sci { grid-column: span 2; aspect-ratio: auto; }
+
+        /* MENU OVERLAY */
+        .menu-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); backdrop-filter: blur(20px); z-index: 100; display: none; padding: 25px; flex-direction: column; }
+        .menu-overlay.open { display: flex; }
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 20px; }
+        .menu-item { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; cursor: pointer; color: white; border: none; font-size: 0.9rem; }
+        .menu-item span { display: block; font-size: 1.5rem; margin-bottom: 5px; }
+        .close-btn { background: #ff453a; padding: 15px; border-radius: 12px; border: none; color: white; font-weight: bold; margin-top: auto; }
+
+        /* ESTILO CARDS */
+        .card { background: var(--card); padding: 20px; border-radius: 20px; margin-bottom: 15px; }
+        input, select { width: 100%; padding: 15px; background: #2c2c2e; border: none; color: white; border-radius: 12px; margin-bottom: 10px; font-size: 1rem; }
+        .result-text { font-size: 1.4rem; font-weight: bold; color: var(--health); text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h3 id="view-title">Calculadora</h3>
+        <button class="config-btn" onclick="toggleMenu()">⚙️</button>
+    </div>
+
+    <div id="view-basic" class="tab-content active">
+        <div class="screen">
+            <div id="sub-basic" class="sub-display"></div>
+            <div id="display-basic" class="main-display">0</div>
+        </div>
+        <div class="grid">
+            <button style="background:#a5a5a5; color:#000" onclick="clearCalc('basic')">C</button>
+            <button style="background:#a5a5a5; color:#000" onclick="toggleSign()">+/-</button>
+            <button style="background:#a5a5a5; color:#000" onclick="press('basic','%')">%</button>
+            <button style="background:var(--accent)" onclick="press('basic','/')">÷</button>
+            <button style="background:#3a3a3c" onclick="press('basic','7')">7</button>
+            <button style="background:#3a3a3c" onclick="press('basic','8')">8</button>
+            <button style="background:#3a3a3c" onclick="press('basic','9')">9</button>
+            <button style="background:var(--accent)" onclick="press('basic','*')">×</button>
+            <button style="background:#3a3a3c" onclick="press('basic','4')">4</button>
+            <button style="background:#3a3a3c" onclick="press('basic','5')">5</button>
+            <button style="background:#3a3a3c" onclick="press('basic','6')">6</button>
+            <button style="background:var(--accent)" onclick="press('basic','-')">−</button>
+            <button style="background:#3a3a3c" onclick="press('basic','1')">1</button>
+            <button style="background:#3a3a3c" onclick="press('basic','2')">2</button>
+            <button style="background:#3a3a3c" onclick="press('basic','3')">3</button>
+            <button style="background:var(--accent)" onclick="press('basic','+')">+</button>
+            <button style="background:#3a3a3c" class="btn-zero" onclick="press('basic','0')">0</button>
+            <button style="background:#3a3a3c" onclick="press('basic','.')">,</button>
+            <button style="background:var(--primary)" onclick="exec('basic')">=</button>
+        </div>
+    </div>
+
+    <div id="view-sci" class="tab-content">
+        <div class="screen">
+            <div id="unit-indicator" style="font-size: 0.7rem; color: var(--primary);">DEG</div>
+            <div id="display-sci" class="main-display" style="font-size: 2rem;">0</div>
+        </div>
+        <div class="grid-sci">
+            <button class="btn-sci-op" onclick="toggleUnit()">R/D</button>
+            <button class="btn-sci-op" onclick="sciFunc('sin')">sin</button>
+            <button class="btn-sci-op" onclick="sciFunc('cos')">cos</button>
+            <button class="btn-sci-op" onclick="sciFunc('tan')">tan</button>
+            <button class="btn-op" onclick="clearCalc('sci')">C</button>
+            <button class="btn-sci-op" onclick="sciFunc('asin')">s⁻¹</button>
+            <button class="btn-sci-op" onclick="sciFunc('acos')">c⁻¹</button>
+            <button class="btn-sci-op" onclick="sciFunc('atan')">t⁻¹</button>
+            <button class="btn-sci-op" onclick="press('sci','**')">xʸ</button>
+            <button class="btn-op" onclick="exec('sci')">=</button>
+            <button class="btn-sci-op" onclick="sciFunc('sinh')">sinh</button>
+            <button class="btn-sci-op" onclick="sciFunc('cosh')">cosh</button>
+            <button class="btn-sci-op" onclick="sciFunc('tanh')">tanh</button>
+            <button class="btn-sci-op" onclick="sciFunc('sqrt')">√x</button>
+            <button class="btn-sci-op" onclick="sciFunc('cbrt')">∛x</button>
+            <button class="btn-sci-op" onclick="sciFunc('abs')">|x|</button>
+            <button class="btn-sci-op" onclick="sciFunc('log')">log</button>
+            <button class="btn-sci-op" onclick="sciFunc('ln')">ln</button>
+            <button class="btn-sci-op" onclick="press('sci','Math.PI')">π</button>
+            <button class="btn-sci-op" onclick="press('sci','Math.E')">e</button>
+            <button class="btn-num" onclick="press('sci','7')">7</button>
+            <button class="btn-num" onclick="press('sci','8')">8</button>
+            <button class="btn-num" onclick="press('sci','9')">9</button>
+            <button class="btn-op" onclick="press('sci','/')">÷</button>
+            <button class="btn-sci-op" onclick="sciFunc('pow2')">x²</button>
+            <button class="btn-num" onclick="press('sci','4')">4</button>
+            <button class="btn-num" onclick="press('sci','5')">5</button>
+            <button class="btn-num" onclick="press('sci','6')">6</button>
+            <button class="btn-op" onclick="press('sci','*')">×</button>
+            <button class="btn-sci-op" onclick="sciFunc('pow3')">x³</button>
+            <button class="btn-num" onclick="press('sci','1')">1</button>
+            <button class="btn-num" onclick="press('sci','2')">2</button>
+            <button class="btn-num" onclick="press('sci','3')">3</button>
+            <button class="btn-op" onclick="press('sci','-')">−</button>
+            <button class="btn-sci-op" onclick="sciFunc('fact')">x!</button>
+            <button class="btn-num btn-zero-sci" onclick="press('sci','0')">0</button>
+            <button class="btn-num" onclick="press('sci','.')">,</button>
+            <button class="btn-op" onclick="press('sci','+')">+</button>
+            <button class="btn-sci-op" onclick="sciFunc('expe')">eˣ</button>
+        </div>
+    </div>
+
+    <div id="view-time" class="tab-content">
+        <div class="card">
+            <h3 style="color:var(--time)">Conversor de Tempo</h3>
+            <select id="time-from">
+                <option value="sec">Segundos</option>
+                <option value="min">Minutos</option>
+                <option value="hour">Horas</option>
+                <option value="day">Dias</option>
+                <option value="week">Semanas</option>
+            </select>
+            <input type="number" id="time-val" placeholder="Valor" oninput="runTime()">
+            <div id="time-res" style="margin-top:10px; font-size:0.9rem; line-height:1.6;"></div>
+        </div>
+    </div>
+
+    <div id="view-dev" class="tab-content">
+        <div class="card">
+            <h3 style="color:var(--dev)">Programador IA</h3>
+            <input type="number" id="dev-in" placeholder="Digite em Decimal" oninput="runDev()">
+            <div id="dev-out" style="font-family:monospace; margin-top:15px; color:var(--health); font-size:1.1rem;"></div>
+        </div>
+    </div>
+
+    <div id="view-money" class="tab-content"><div class="card"><h3>Câmbio</h3><select id="curr-sel"><option value="5.25">Dólar para Real</option><option value="5.65">Euro para Real</option></select><input type="number" id="mon-val" placeholder="Valor" oninput="runMoney()"><div id="mon-res" class="result-text">R$ 0,00</div></div></div>
+    <div id="view-dist" class="tab-content"><div class="card"><h3>Distância</h3><select id="dist-sel"><option value="km_m">KM para Metros</option><option value="m_cm">Metros para CM</option></select><input type="number" id="dist-val" placeholder="Valor" oninput="runDist()"><div id="dist-res" class="result-text">0</div></div></div>
+    <div id="view-health" class="tab-content"><div class="card"><h3>Saúde</h3><input type="number" id="weight" placeholder="Peso (kg)"><input type="number" id="height" placeholder="Altura (1.75)"><button class="close-btn" style="background:var(--health); width:100%" onclick="runHealth()">Calcular</button><div id="health-res" class="result-text"></div></div></div>
+    <div id="view-hist" class="tab-content"><h3>Histórico</h3><div id="hist-list"></div></div>
+
+    <div id="menu-overlay" class="menu-overlay">
+        <div class="menu-grid">
+            <button class="menu-item" onclick="openTab('view-basic', 'Calculadora')"><span>🔢</span>Básica</button>
+            <button class="menu-item" onclick="openTab('view-sci', 'Científica')"><span>🧪</span>Científica</button>
+            <button class="menu-item" onclick="openTab('view-time', 'Tempo')"><span>⏱️</span>Tempo</button>
+            <button class="menu-item" onclick="openTab('view-dev', 'Programador')"><span>💻</span>Dev IA</button>
+            <button class="menu-item" onclick="openTab('view-money', 'Moedas')"><span>💵</span>Moedas</button>
+            <button class="menu-item" onclick="openTab('view-dist', 'Distância')"><span>📏</span>Distância</button>
+            <button class="menu-item" onclick="openTab('view-health', 'Saúde')"><span>❤️</span>Saúde</button>
+            <button class="menu-item" onclick="openTab('view-hist', 'Histórico')"><span>📜</span>Histórico</button>
+        </div>
+        <button class="close-btn" onclick="toggleMenu()">Fechar Menu</button>
+    </div>
+</div>
+
+<script>
+    let currents = { basic: "0", sci: "0" };
+    let history = [];
+    let isDeg = true;
+
+    function toggleMenu() { document.getElementById('menu-overlay').classList.toggle('open'); }
+    function openTab(id, title) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.getElementById('view-title').innerText = title;
+        toggleMenu();
+    }
+
+    function press(type, v) {
+        if(currents[type] === "0") currents[type] = v;
+        else currents[type] += v;
+        document.getElementById('display-'+type).innerText = currents[type];
+    }
+
+    function clearCalc(type) { currents[type] = "0"; document.getElementById('display-'+type).innerText = "0"; }
+    
+    function exec(type) {
+        try {
+            let res = eval(currents[type].replace('×', '*').replace('÷', '/'));
+            history.unshift(currents[type] + " = " + res);
+            currents[type] = res.toString();
+            document.getElementById('display-'+type).innerText = res;
+            renderHist();
+        } catch { alert("Erro"); }
+    }
+
+    // Programador IA com OCT
+    function runDev() {
+        let n = parseInt(document.getElementById('dev-in').value) || 0;
+        document.getElementById('dev-out').innerHTML = `
+            BIN: ${n.toString(2)}<br>
+            HEX: ${n.toString(16).toUpperCase()}<br>
+            OCT: ${n.toString(8)}<br>
+            DEC: ${n}
+        `;
+    }
+
+    // Conversor de Tempo
+    function runTime() {
+        let v = parseFloat(document.getElementById('time-val').value) || 0;
+        let from = document.getElementById('time-from').value;
+        let s = 0;
+        if(from==='sec') s = v;
+        if(from==='min') s = v*60;
+        if(from==='hour') s = v*3600;
+        if(from==='day') s = v*86400;
+        if(from==='week') s = v*604800;
+
+        document.getElementById('time-res').innerHTML = `
+            Segundos: ${s.toLocaleString()}<br>
+            Minutos: ${(s/60).toFixed(2)}<br>
+            Horas: ${(s/3600).toFixed(2)}<br>
+            Dias: ${(s/86400).toFixed(2)}<br>
+            Semanas: ${(s/604800).toFixed(2)}
+        `;
+    }
+
+    function sciFunc(op) {
+        let n = parseFloat(currents.sci);
+        let r = 0;
+        let angle = isDeg ? n * (Math.PI / 180) : n;
+        if(op==='sin') r = Math.sin(angle);
+        if(op==='cos') r = Math.cos(angle);
+        if(op==='tan') r = Math.tan(angle);
+        if(op==='asin') r = Math.asin(n) * (isDeg ? 180/Math.PI : 1);
+        if(op==='acos') r = Math.acos(n) * (isDeg ? 180/Math.PI : 1);
+        if(op==='atan') r = Math.atan(n) * (isDeg ? 180/Math.PI : 1);
+        if(op==='sqrt') r = Math.sqrt(n);
+        if(op==='cbrt') r = Math.cbrt(n);
+        if(op==='pow2') r = Math.pow(n, 2);
+        if(op==='pow3') r = Math.pow(n, 3);
+        if(op==='expe') r = Math.exp(n);
+        if(op==='log') r = Math.log10(n);
+        if(op==='ln') r = Math.log(n);
+        if(op==='abs') r = Math.abs(n);
+        if(op==='fact') { r = 1; for(let i=n; i>1; i--) r *= i; }
+        currents.sci = r.toString();
+        document.getElementById('display-sci').innerText = r;
+    }
+
+    function toggleUnit() { isDeg = !isDeg; document.getElementById('unit-indicator').innerText = isDeg ? "DEG" : "RAD"; }
+    function runMoney() { let v = document.getElementById('mon-val').value; document.getElementById('mon-res').innerText = "R$ " + (v * document.getElementById('curr-sel').value).toFixed(2); }
+    function runDist() { let v = document.getElementById('dist-val').value; let m = document.getElementById('dist-sel').value; document.getElementById('dist-res').innerText = m === 'km_m' ? v*1000+"m" : v*100+"cm"; }
+    function runHealth() { let w = document.getElementById('weight').value; let h = document.getElementById('height').value; document.getElementById('health-res').innerText = "IMC: " + (w/(h*h)).toFixed(1); }
+    function renderHist() { document.getElementById('hist-list').innerHTML = history.map(h => `<div style="padding:10px; border-bottom:1px solid #333">${h}</div>`).join(''); }
+</script>
+</body>
+</html>
